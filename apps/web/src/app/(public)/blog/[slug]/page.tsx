@@ -2,31 +2,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { blogs } from "@/data/blogs";
+import BlogContent from "@/components/blog/blog-content";
+import {
+  getBlogBySlug,
+  getBlogPresentation,
+} from "@/lib/blogs";
 
 interface BlogDetailsPageProps {
   params: Promise<{ slug: string }>;
 }
 
-function getBlog(slug: string) {
-  return blogs.find((blog) => blog.slug === slug);
-}
-
-export function generateStaticParams() {
-  return blogs.map((blog) => ({
-    slug: blog.slug,
-  }));
-}
-
-
-
-
-
 export async function generateMetadata({
   params,
 }: BlogDetailsPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const blog = getBlog(slug);
+  const blog = await getBlogBySlug(slug);
 
   if (!blog) {
     return {
@@ -39,56 +29,58 @@ export async function generateMetadata({
     };
   }
 
-  const isPublished = blog.status === "published";
+  const title = blog.seo?.title || blog.title;
+  const description = blog.seo?.description || blog.description;
+  const socialImage = blog.seo?.image || blog.coverImage;
 
-  const socialImage = blog.coverImage
+  const image = socialImage
     ? {
-        url: blog.coverImage,
+        url: socialImage,
         alt: `${blog.title} - Shahin Reza`,
       }
     : undefined;
 
   return {
-    title: blog.title,
-    description: blog.description,
+    title,
+    description,
 
     alternates: {
       canonical: `/blog/${blog.slug}`,
     },
 
     robots: {
-      index: isPublished,
+      index: true,
       follow: true,
     },
 
     openGraph: {
-      type: isPublished ? "article" : "website",
-      title: `${blog.title} | Shahin Reza`,
-      description: blog.description,
+      type: "article",
+      title: `${title} | Shahin Reza`,
+      description,
       url: `/blog/${blog.slug}`,
-      images: socialImage ? [socialImage] : undefined,
+      images: image ? [image] : undefined,
     },
 
     twitter: {
       card: "summary_large_image",
-      title: `${blog.title} | Shahin Reza`,
-      description: blog.description,
-      images: socialImage ? [socialImage.url] : undefined,
+      title: `${title} | Shahin Reza`,
+      description,
+      images: image ? [image.url] : undefined,
     },
   };
 }
-
-
 
 export default async function BlogDetailsPage({
   params,
 }: BlogDetailsPageProps) {
   const { slug } = await params;
-  const blog = getBlog(slug);
+  const blog = await getBlogBySlug(slug);
 
   if (!blog) {
     notFound();
   }
+
+  const presentation = getBlogPresentation(blog, 0);
 
   return (
     <main className="min-h-screen">
@@ -127,9 +119,7 @@ export default async function BlogDetailsPage({
               </span>
 
               <span className="rounded-full border border-border bg-white/[0.03] px-4 py-2 text-xs font-medium text-muted">
-                {blog.status === "published"
-                  ? "PUBLISHED"
-                  : "COMING SOON"}
+                PUBLISHED
               </span>
             </div>
 
@@ -159,58 +149,49 @@ export default async function BlogDetailsPage({
       <section className="section-padding">
         <div className="container-custom">
           <div className="mx-auto max-w-4xl">
-            {/* Article Visual */}
-            <div
-              className={`relative flex aspect-[16/9] items-center justify-center overflow-hidden rounded-2xl border border-border bg-gradient-to-br ${blog.gradient}`}
-            >
-              <div className="absolute inset-0 grid-pattern opacity-40" />
-
-              <div className="relative flex h-32 w-32 items-center justify-center rounded-3xl border border-white/15 bg-white/5 shadow-2xl backdrop-blur-xl sm:h-40 sm:w-40">
-                <span className="gradient-text text-5xl font-bold sm:text-6xl">
-                  {blog.initials}
-                </span>
-              </div>
-
-              <span className="absolute bottom-6 right-6 font-mono text-sm text-white/40">
-                / {blog.number}
-              </span>
-            </div>
-
-            {/* Coming Soon Content */}
-            {blog.status === "coming-soon" ? (
-              <div className="glass-panel mt-10 rounded-2xl p-8 text-center sm:p-12">
-                <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10 text-2xl text-primary">
-                  ✦
-                </span>
-
-                <h2 className="mt-6 text-2xl font-bold sm:text-3xl">
-                  Article <span className="gradient-text">Coming Soon</span>
-                </h2>
-
-                <p className="mx-auto mt-4 max-w-lg text-sm leading-7 text-muted">
-                  This article is currently in preparation.
-                  Check back later for the complete article.
-                </p>
-
-                <Link
-                  href="/blog"
-                  className="mt-8 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-violet-600 px-6 py-3 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-purple-500/20"
-                >
-                  <span aria-hidden="true">←</span>
-                  Back to Blog
-                </Link>
+            {/* Article Cover */}
+            {blog.coverImage ? (
+              <div className="overflow-hidden rounded-2xl border border-border">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={blog.coverImage}
+                  alt={blog.title}
+                  className="aspect-[16/9] h-auto w-full object-cover"
+                />
               </div>
             ) : (
-              <div className="glass-panel mt-10 rounded-2xl p-8 sm:p-12">
-                <h2 className="text-2xl font-bold">
-                  Article Content
-                </h2>
+              <div
+                className={`relative flex aspect-[16/9] items-center justify-center overflow-hidden rounded-2xl border border-border bg-gradient-to-br ${presentation.gradient}`}
+              >
+                <div className="absolute inset-0 grid-pattern opacity-40" />
 
-                <p className="mt-4 text-sm leading-7 text-muted">
-                  The article content will be available here.
-                </p>
+                <div className="relative flex h-32 w-32 items-center justify-center rounded-3xl border border-white/15 bg-white/5 shadow-2xl backdrop-blur-xl sm:h-40 sm:w-40">
+                  <span className="gradient-text text-5xl font-bold sm:text-6xl">
+                    {presentation.initials}
+                  </span>
+                </div>
+
+                <span className="absolute bottom-6 right-6 font-mono text-sm text-white/40">
+                  / {presentation.number}
+                </span>
               </div>
             )}
+
+            {/* Render Article Blocks */}
+            <div className="mt-10">
+              <BlogContent content={blog.content ?? []} />
+            </div>
+
+            {/* Back to Blog */}
+            <div className="mt-10">
+              <Link
+                href="/blog"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-violet-600 px-6 py-3 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-purple-500/20"
+              >
+                <span aria-hidden="true">←</span>
+                Back to Blog
+              </Link>
+            </div>
           </div>
         </div>
       </section>
