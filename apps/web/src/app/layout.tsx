@@ -18,6 +18,13 @@ const geistMono = Geist_Mono({
 
 const siteUrl = "https://shahinreza.vercel.app";
 
+const socialImage = {
+  url: "/opengraph-image",
+  width: 1200,
+  height: 630,
+  alt: "Shahin Reza - Web Developer Portfolio",
+};
+
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
@@ -50,7 +57,7 @@ const jsonLd = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  
+
   alternates: {
     canonical: "/",
   },
@@ -89,6 +96,7 @@ export const metadata: Metadata = {
     title: "Shahin Reza | Web Developer",
     description:
       "Explore Shahin Reza's portfolio, web development projects, technical skills, and professional journey.",
+    images: [socialImage],
   },
 
   twitter: {
@@ -96,6 +104,7 @@ export const metadata: Metadata = {
     title: "Shahin Reza | Web Developer",
     description:
       "Explore Shahin Reza's portfolio, web development projects, technical skills, and professional journey.",
+    images: [socialImage],
   },
 };
 
