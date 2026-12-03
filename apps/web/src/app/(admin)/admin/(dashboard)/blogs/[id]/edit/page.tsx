@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import BlogForm, {
@@ -21,31 +21,44 @@ export default function EditBlogPage() {
   const [blog, setBlog] = useState<BlogFormData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
-  const fetchBlog = useCallback(async () => {
-    try {
-      const response = await apiRequest<BlogResponse>(
-        `/admin/blogs/${blogId}`,
-      );
-
-      setBlog(response.data);
-      setError("");
-    } catch (err) {
-      setError(
-        err instanceof ApiRequestError
-          ? err.message
-          : err instanceof Error
-            ? err.message
-            : "Unable to load blog.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [blogId]);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
-    void fetchBlog();
-  }, [fetchBlog]);
+    let isActive = true;
+
+    const loadBlog = async () => {
+      try {
+        const response = await apiRequest<BlogResponse>(
+          `/admin/blogs/${blogId}`,
+        );
+
+        if (isActive) {
+          setBlog(response.data);
+          setError("");
+        }
+      } catch (err) {
+        if (isActive) {
+          setError(
+            err instanceof ApiRequestError
+              ? err.message
+              : err instanceof Error
+                ? err.message
+                : "Unable to load blog.",
+          );
+        }
+      } finally {
+        if (isActive) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void loadBlog();
+
+    return () => {
+      isActive = false;
+    };
+  }, [blogId, retryCount]);
 
   if (loading) {
     return (
@@ -72,7 +85,7 @@ export default function EditBlogPage() {
             onClick={() => {
               setLoading(true);
               setError("");
-              void fetchBlog();
+              setRetryCount((count) => count + 1);
             }}
             className="rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-white hover:bg-primary-hover"
           >

@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ApiRequestError, apiRequest } from "@/lib/api";
 
 interface Blog {
@@ -34,31 +34,45 @@ export default function AdminBlogsPage() {
         useState<StatusFilter>("all");
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [retryCount, setRetryCount] = useState(0);
     const [deletingId, setDeletingId] = useState<string | null>(null);
     const [blogToDelete, setBlogToDelete] = useState<Blog | null>(null);
 
-    const fetchBlogs = useCallback(async () => {
-        try {
-            const response =
-                await apiRequest<AdminBlogsResponse>("/admin/blogs");
-
-            setBlogs(response.data);
-            setError("");
-        } catch (err) {
-            setError(
-                err instanceof Error
-                    ? err.message
-                    : "Unable to load blog posts.",
-            );
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-
     useEffect(() => {
-        void fetchBlogs();
-    }, [fetchBlogs]);
+        let isActive = true;
 
+        const loadBlogs = async () => {
+            try {
+                const response =
+                    await apiRequest<AdminBlogsResponse>("/admin/blogs");
+
+                if (isActive) {
+                    setBlogs(response.data);
+                    setError("");
+                }
+            } catch (err) {
+                if (isActive) {
+                    setError(
+                        err instanceof ApiRequestError
+                            ? err.message
+                            : err instanceof Error
+                                ? err.message
+                                : "Unable to load blog posts.",
+                    );
+                }
+            } finally {
+                if (isActive) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        void loadBlogs();
+
+        return () => {
+            isActive = false;
+        };
+    }, [retryCount]);
 
     const filteredBlogs = useMemo(() => {
         const query = search.trim().toLowerCase();
@@ -217,7 +231,7 @@ export default function AdminBlogsPage() {
                             onClick={() => {
                                 setLoading(true);
                                 setError("");
-                                void fetchBlogs();
+                                setRetryCount((count) => count + 1);
                             }}
                             className="mt-2 font-semibold underline"
                         >

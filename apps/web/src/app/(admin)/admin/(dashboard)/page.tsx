@@ -86,23 +86,38 @@ export default function AdminDashboardPage() {
         kind: "Project" as const,
         status: project.status,
         updatedAt: project.updatedAt,
-        href: "/admin/projects",
+        href: `/admin/projects/${project._id}/edit`,
       })),
     ]
       .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
       .slice(0, 6),
-  [blogs, projects]);
+    [blogs, projects]);
 
   const stats = [
     {
       label: "Total Blogs",
       value: blogs.length,
-      detail: `${blogs.filter((blog) => blog.status === "published").length} published · ${blogs.filter((blog) => blog.status === "draft").length} drafts`,
+      detail: "All blog posts",
+    },
+    {
+      label: "Published Blogs",
+      value: blogs.filter((blog) => blog.status === "published").length,
+      detail: "Live on portfolio",
     },
     {
       label: "Total Projects",
       value: projects.length,
-      detail: `${projects.filter((project) => project.status === "published").length} published · ${projects.filter((project) => project.isFeatured).length} featured`,
+      detail: "All portfolio projects",
+    },
+    {
+      label: "Published Projects",
+      value: projects.filter((project) => project.status === "published").length,
+      detail: "Visible on portfolio",
+    },
+    {
+      label: "Featured Projects",
+      value: projects.filter((project) => project.isFeatured).length,
+      detail: "Highlighted projects",
     },
   ];
 
@@ -131,7 +146,7 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      <section aria-label="Content statistics" className="grid gap-5 sm:grid-cols-2">
+      <section aria-label="Content statistics" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {stats.map((stat) => (
           <article key={stat.label} className="rounded-2xl border border-border bg-surface p-6">
             <p className="text-sm font-medium text-muted">{stat.label}</p>
