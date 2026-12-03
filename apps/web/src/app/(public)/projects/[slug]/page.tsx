@@ -6,6 +6,8 @@ import { notFound } from "next/navigation";
 import { projects } from "@/data/projects";
 import ProjectGallery from "@/components/projects/project-gallery";
 
+const siteUrl = "https://shahinreza.vercel.app";
+
 interface ProjectPageProps {
     params: Promise<{ slug: string }>;
 }
@@ -19,8 +21,6 @@ export function generateStaticParams() {
         slug: project.slug,
     }));
 }
-
-
 
 export async function generateMetadata({
     params,
@@ -77,7 +77,6 @@ export async function generateMetadata({
     };
 }
 
-
 export default async function ProjectDetailsPage({
     params,
 }: ProjectPageProps) {
@@ -98,8 +97,56 @@ export default async function ProjectDetailsPage({
             ? projects[currentIndex + 1]
             : null;
 
+    const jsonLd = {
+        "@context": "https://schema.org",
+        "@type": "CreativeWork",
+        "@id": `${siteUrl}/projects/${project.slug}#project`,
+        name: project.name,
+        headline: project.name,
+        description: project.description,
+        abstract: project.overview,
+        url: `${siteUrl}/projects/${project.slug}`,
+        mainEntityOfPage: {
+            "@type": "WebPage",
+            "@id": `${siteUrl}/projects/${project.slug}`,
+        },
+        image: project.images.map((image) =>
+            new URL(image.src, siteUrl).toString(),
+        ),
+        genre: project.category,
+        keywords: [
+            ...project.technologies,
+            ...project.features,
+        ],
+        creator: {
+            "@type": "Person",
+            "@id": `${siteUrl}/#person`,
+            name: "Shahin Reza",
+        },
+        author: {
+            "@type": "Person",
+            "@id": `${siteUrl}/#person`,
+            name: "Shahin Reza",
+        },
+        ...(project.liveUrl
+            ? { sameAs: project.liveUrl }
+            : {}),
+    };
+
+    const serializedJsonLd = JSON.stringify(jsonLd).replace(
+        /</g,
+        "\\u003c",
+    );
+
     return (
         <main className="min-h-screen">
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{
+                    __html: serializedJsonLd,
+                }}
+            />
+
             {/* Project Hero */}
             <section className="section-padding relative overflow-hidden">
                 <div className="pointer-events-none absolute -right-40 top-0 h-96 w-96 rounded-full bg-purple-600/15 blur-[140px]" />
@@ -177,7 +224,6 @@ export default async function ProjectDetailsPage({
                             </div>
                         </div>
 
-
                         <div
                             className={`group relative aspect-[16/11] overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br ${project.accent}`}
                         >
@@ -199,7 +245,6 @@ export default async function ProjectDetailsPage({
                                 PROJECT / {project.number}
                             </span>
                         </div>
-
                     </div>
                 </div>
             </section>

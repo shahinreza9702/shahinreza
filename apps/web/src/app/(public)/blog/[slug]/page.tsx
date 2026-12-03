@@ -8,6 +8,8 @@ import {
   getBlogPresentation,
 } from "@/lib/blogs";
 
+const siteUrl = "https://shahinreza.vercel.app";
+
 interface BlogDetailsPageProps {
   params: Promise<{ slug: string }>;
 }
@@ -31,14 +33,16 @@ export async function generateMetadata({
 
   const title = blog.seo?.title || blog.title;
   const description = blog.seo?.description || blog.description;
-  const socialImage = blog.seo?.image || blog.coverImage;
 
-  const image = socialImage
-    ? {
-        url: socialImage,
-        alt: `${blog.title} - Shahin Reza`,
-      }
-    : undefined;
+  const socialImage =
+    blog.seo?.image ||
+    blog.coverImage ||
+    "/opengraph-image";
+
+  const image = {
+    url: socialImage,
+    alt: `${blog.title} - Shahin Reza`,
+  };
 
   return {
     title,
@@ -58,14 +62,14 @@ export async function generateMetadata({
       title: `${title} | Shahin Reza`,
       description,
       url: `/blog/${blog.slug}`,
-      images: image ? [image] : undefined,
+      images: [image],
     },
 
     twitter: {
       card: "summary_large_image",
       title: `${title} | Shahin Reza`,
       description,
-      images: image ? [image.url] : undefined,
+      images: [image.url],
     },
   };
 }
@@ -82,8 +86,56 @@ export default async function BlogDetailsPage({
 
   const presentation = getBlogPresentation(blog, 0);
 
+  const socialImage =
+    blog.seo?.image ||
+    blog.coverImage ||
+    "/opengraph-image";
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: blog.title,
+    description: blog.description,
+    image: new URL(socialImage, siteUrl).toString(),
+    url: `${siteUrl}/blog/${blog.slug}`,
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": `${siteUrl}/blog/${blog.slug}`,
+    },
+    author: {
+      "@type": "Person",
+      "@id": `${siteUrl}/#person`,
+      name: "Shahin Reza",
+    },
+    publisher: {
+      "@type": "Person",
+      "@id": `${siteUrl}/#person`,
+      name: "Shahin Reza",
+    },
+    articleSection: blog.category,
+    keywords: blog.tags.join(", "),
+    ...(blog.publishedAt
+      ? { datePublished: blog.publishedAt }
+      : {}),
+    ...(blog.updatedAt
+      ? { dateModified: blog.updatedAt }
+      : {}),
+  };
+
+  const serializedJsonLd = JSON.stringify(jsonLd).replace(
+    /</g,
+    "\\u003c",
+  );
+
   return (
     <main className="min-h-screen">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: serializedJsonLd,
+        }}
+      />
+
       {/* Blog Header */}
       <section className="relative overflow-hidden border-b border-border">
         <div
