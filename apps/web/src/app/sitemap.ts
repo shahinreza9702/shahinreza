@@ -2,11 +2,12 @@
 import type { MetadataRoute } from "next";
 
 import { projects } from "@/data/projects";
-import { blogs } from "@/data/blogs";
+import { getBlogs } from "@/lib/blogs";
+export const dynamic = "force-dynamic";
 
 const siteUrl = "https://shahinreza.vercel.app";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes = [
     "",
     "/about",
@@ -15,16 +16,25 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/contact",
   ];
 
-  const projectRoutes = projects.map((project) => ({
-    url: `${siteUrl}/projects/${project.slug}`,
-  }));
+  const projectRoutes: MetadataRoute.Sitemap = projects.map(
+    (project) => ({
+      url: `${siteUrl}/projects/${project.slug}`,
+    }),
+  );
 
-  // Only include published blog articles.
-  const publishedBlogRoutes = blogs
-    .filter((blog) => blog.status === "published")
-    .map((blog) => ({
-      url: `${siteUrl}/blog/${blog.slug}`,
-    }));
+  let publishedBlogRoutes: MetadataRoute.Sitemap = [];
+
+  try {
+    const blogs = await getBlogs();
+
+    publishedBlogRoutes = blogs
+      .filter((blog) => blog.status === "published")
+      .map((blog) => ({
+        url: `${siteUrl}/blog/${blog.slug}`,
+      }));
+  } catch (error) {
+    console.error("Failed to load blogs for sitemap:", error);
+  }
 
   return [
     ...staticRoutes.map((route) => ({
