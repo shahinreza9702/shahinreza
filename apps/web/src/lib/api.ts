@@ -1,5 +1,5 @@
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
 
 if (!API_URL) {
   throw new Error("NEXT_PUBLIC_API_URL is not configured.");
@@ -23,7 +23,14 @@ export async function apiRequest<T>(
   endpoint: string,
   options: ApiOptions = {},
 ): Promise<T> {
-  const response = await fetch(`${API_URL}${endpoint}`, {
+  const normalizedApiUrl = API_URL.replace(/\/+$/, "");
+
+  const requestUrl =
+    typeof window === "undefined"
+      ? `${normalizedApiUrl}${endpoint}`
+      : `/api/backend${endpoint}`;
+
+  const response = await fetch(requestUrl, {
     ...options,
     credentials: "include",
     headers: {
