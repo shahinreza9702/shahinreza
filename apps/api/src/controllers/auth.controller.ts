@@ -14,7 +14,7 @@ const COOKIE_NAME = "admin_session";
 const getCookieOptions = () => ({
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
-  sameSite: "lax" as const,
+  sameSite: "none" as const,
   path: "/",
   maxAge: SESSION_DURATION,
 });
@@ -88,12 +88,10 @@ export const logout = async (
       });
     }
 
-    res.clearCookie(COOKIE_NAME, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-    });
+    const { maxAge: _maxAge, ...clearCookieOptions } =
+      getCookieOptions();
+
+    res.clearCookie(COOKIE_NAME, clearCookieOptions);
 
     res.status(200).json({
       success: true,
