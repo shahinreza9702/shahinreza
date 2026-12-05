@@ -34,7 +34,7 @@ export default function AdminLoginPage() {
     setLoading(true);
 
     try {
-      await apiRequest<LoginResponse>("/api/auth/login", {
+      await apiRequest<LoginResponse>("/auth/login", {
         method: "POST",
         body: JSON.stringify({
           email: email.trim(),
