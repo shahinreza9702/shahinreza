@@ -44,6 +44,10 @@ const navigation = [
         label: "Projects",
         href: "/admin/projects",
     },
+    {
+        label: "Skills",
+        href: "/admin/skills",
+    },
 ];
 
 export default function DashboardLayout({
@@ -116,8 +120,8 @@ export default function DashboardLayout({
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={`flex items-center justify-between rounded-lg px-4 py-3 text-sm font-medium transition-colors ${active
-                            ? "border border-primary/20 bg-primary/10 text-primary"
-                            : "text-muted hover:bg-surface-elevated hover:text-white"
+                        ? "border border-primary/20 bg-primary/10 text-primary"
+                        : "text-muted hover:bg-surface-elevated hover:text-white"
                         } ${mobile ? "shrink-0 whitespace-nowrap" : "w-full"}`}
                 >
                     <span>{item.label}</span>

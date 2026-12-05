@@ -13,10 +13,12 @@ import blogRoutes from "./routes/blog.routes.js";
 import projectRoutes from "./routes/project.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import homepageRoutes from "./routes/homepage.routes.js";
+import skillRoutes from "./routes/skill.routes.js";
 
 import adminBlogRoutes from "./routes/adminBlog.routes.js";
 import adminProjectRoutes from "./routes/adminProject.routes.js";
 import adminContactRoutes from "./routes/adminContact.routes.js";
+import adminSkillRoutes from "./routes/adminSkill.routes.js";
 
 import imageUploadRoutes from "./routes/imageUpload.routes.js";
 import contactRoutes from "./routes/contact.routes.js";
@@ -59,12 +61,14 @@ app.use("/api/auth", authRoutes);
 app.use("/api/admin/blogs", adminBlogRoutes);
 app.use("/api/admin/projects", adminProjectRoutes);
 app.use("/api/admin/contacts", adminContactRoutes);
+app.use("/api/admin/skills", adminSkillRoutes);
 app.use("/api/admin/uploads", imageUploadRoutes);
 
 app.use("/api/homepage", homepageRoutes);
 
 app.use("/api/blogs", blogRoutes);
 app.use("/api/projects", projectRoutes);
+app.use("/api/skills", skillRoutes);
 app.use("/api/contact", contactRoutes);
 
 app.use(notFound);
