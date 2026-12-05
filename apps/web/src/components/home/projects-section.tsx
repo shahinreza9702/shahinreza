@@ -1,9 +1,18 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { projects } from "@/data/projects";
+import { getProjects, type Project } from "@/lib/projects";
 
-export default function ProjectsSection() {
+export default async function ProjectsSection() {
+  let projects: Project[] = [];
+
+  try {
+    const allProjects = await getProjects();
+    projects = allProjects.filter((project) => project.isFeatured);
+  } catch (error) {
+    console.error("Failed to load featured projects:", error);
+  }
+
   return (
     <section id="projects" className="section-padding">
       <div className="container-custom">
@@ -34,79 +43,98 @@ export default function ProjectsSection() {
           </Link>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {projects.map((project) => (
-            <article
-              key={project.slug}
-              className="glass-panel group overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-2 hover:border-primary/40 hover:shadow-xl hover:shadow-purple-500/10"
-            >
-              <Link
-                href={`/projects/${project.slug}`}
-                aria-label={`View ${project.name} project details`}
-                className="block"
+        {projects.length > 0 ? (
+          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {projects.map((project) => (
+              <article
+                key={project.slug}
+                className="glass-panel group overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-2 hover:border-primary/40 hover:shadow-xl hover:shadow-purple-500/10"
               >
-                <div
-                  className={`relative aspect-[16/10] overflow-hidden bg-gradient-to-br ${project.accent}`}
+                <Link
+                  href={`/projects/${project.slug}`}
+                  aria-label={`View ${project.name} project details`}
+                  className="block"
                 >
-                  <Image
-                    src={project.images[0].src}
-                    alt={project.images[0].alt}
-                    fill
-                    sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
-                    className="object-cover transition-transform duration-700 group-hover:scale-105"
-                  />
-
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#080b1c]/70 via-transparent to-transparent" />
-
-                  <span className="absolute left-5 top-5 rounded-full border border-white/10 bg-black/40 px-3 py-1.5 text-xs font-medium text-gray-200 backdrop-blur-md">
-                    {project.status}
-                  </span>
-
-                  <span className="absolute bottom-5 right-5 font-mono text-sm text-white/80">
-                    / {project.number}
-                  </span>
-                </div>
-              </Link>
-
-              <div className="p-5 sm:p-6">
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-primary">
-                  {project.category}
-                </p>
-
-                <h3 className="text-xl font-bold transition-colors group-hover:text-primary">
-                  {project.name}
-                </h3>
-
-                <p className="mt-3 min-h-20 text-sm leading-7 text-muted">
-                  {project.description}
-                </p>
-
-                <div className="mt-5 flex flex-wrap gap-2">
-                  {project.technologies.slice(0, 4).map((technology) => (
-                    <span
-                      key={technology}
-                      className="rounded-md border border-border bg-white/[0.03] px-2.5 py-1.5 text-xs text-gray-300"
-                    >
-                      {technology}
-                    </span>
-                  ))}
-                </div>
-
-                <div className="mt-6 border-t border-border pt-5">
-                  <Link
-                    href={`/projects/${project.slug}`}
-                    className="inline-flex items-center gap-2 text-sm font-semibold text-white transition-colors hover:text-primary"
+                  <div
+                    className={`relative aspect-[16/10] overflow-hidden bg-gradient-to-br ${project.accent}`}
                   >
-                    View Details
-                    <span className="transition-transform duration-300 group-hover:translate-x-1">
-                      →
+                    {project.images[0] ? (
+                      <Image
+                        src={project.images[0].src}
+                        alt={project.images[0].alt}
+                        fill
+                        sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                        className="object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center">
+                        <span className="text-5xl font-bold text-white/20">
+                          {project.initials}
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#080b1c]/70 via-transparent to-transparent" />
+
+                    <span className="absolute left-5 top-5 rounded-full border border-white/10 bg-black/40 px-3 py-1.5 text-xs font-medium text-gray-200 backdrop-blur-md">
+                      {project.displayStatus}
                     </span>
-                  </Link>
+
+                    <span className="absolute bottom-5 right-5 font-mono text-sm text-white/80">
+                      / {project.number}
+                    </span>
+                  </div>
+                </Link>
+
+                <div className="p-5 sm:p-6">
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-primary">
+                    {project.category}
+                  </p>
+
+                  <h3 className="text-xl font-bold transition-colors group-hover:text-primary">
+                    {project.name}
+                  </h3>
+
+                  <p className="mt-3 min-h-20 text-sm leading-7 text-muted">
+                    {project.description}
+                  </p>
+
+                  <div className="mt-5 flex flex-wrap gap-2">
+                    {project.technologies.slice(0, 4).map((technology) => (
+                      <span
+                        key={technology}
+                        className="rounded-md border border-border bg-white/[0.03] px-2.5 py-1.5 text-xs text-gray-300"
+                      >
+                        {technology}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="mt-6 border-t border-border pt-5">
+                    <Link
+                      href={`/projects/${project.slug}`}
+                      className="inline-flex items-center gap-2 text-sm font-semibold text-white transition-colors hover:text-primary"
+                    >
+                      View Details
+                      <span className="transition-transform duration-300 group-hover:translate-x-1">
+                        →
+                      </span>
+                    </Link>
+                  </div>
                 </div>
-              </div>
-            </article>
-          ))}
-        </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="glass-panel rounded-2xl px-6 py-12 text-center">
+            <h3 className="text-xl font-semibold text-white">
+              No Featured Projects Yet
+            </h3>
+            <p className="mt-3 text-sm text-muted">
+              Featured projects will appear here once they are published.
+            </p>
+          </div>
+        )}
       </div>
     </section>
   );

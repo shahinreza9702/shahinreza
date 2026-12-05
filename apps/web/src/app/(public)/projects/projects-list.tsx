@@ -1,10 +1,14 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { projects, type ProjectCategory } from "@/data/projects";
+import {
+  getProjects,
+  type Project,
+  type ProjectCategory,
+} from "@/lib/projects";
 
 const categories = [
   "All",
@@ -19,9 +23,41 @@ const PAGE_SIZE = 6;
 type ActiveCategory = "All" | ProjectCategory;
 
 export default function ProjectsList() {
+  const [projects, setProjects] = useState<Project[]>([]);
   const [activeCategory, setActiveCategory] =
     useState<ActiveCategory>("All");
   const [currentPage, setCurrentPage] = useState(1);
+  const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadProjects() {
+      try {
+        const data = await getProjects();
+
+        if (!cancelled) {
+          setProjects(data);
+          setHasError(false);
+        }
+      } catch {
+        if (!cancelled) {
+          setHasError(true);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    loadProjects();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const filteredProjects = useMemo(() => {
     if (activeCategory === "All") return projects;
@@ -29,7 +65,7 @@ export default function ProjectsList() {
     return projects.filter(
       (project) => project.filterCategory === activeCategory,
     );
-  }, [activeCategory]);
+  }, [activeCategory, projects]);
 
   const totalPages = Math.ceil(filteredProjects.length / PAGE_SIZE);
 
@@ -160,8 +196,12 @@ export default function ProjectsList() {
             </div>
 
             <span className="w-fit rounded-full border border-border bg-surface px-4 py-2 text-sm text-muted">
-              {filteredProjects.length}{" "}
-              {filteredProjects.length === 1 ? "Project" : "Projects"}
+              {isLoading ? "Loading..." : (
+                <>
+                  {filteredProjects.length}{" "}
+                  {filteredProjects.length === 1 ? "Project" : "Projects"}
+                </>
+              )}
             </span>
           </div>
 
@@ -187,7 +227,21 @@ export default function ProjectsList() {
             })}
           </div>
 
-          {visibleProjects.length > 0 ? (
+          {isLoading ? (
+            <div className="glass-panel rounded-2xl border border-border px-6 py-16 text-center">
+              <p className="text-sm text-muted">Loading projects...</p>
+            </div>
+          ) : hasError ? (
+            <div className="glass-panel rounded-2xl border border-border px-6 py-16 text-center">
+              <h3 className="text-xl font-bold">
+                Unable to Load Projects
+              </h3>
+              <p className="mt-2 text-sm text-muted">
+                Something went wrong while loading projects. Please try again
+                later.
+              </p>
+            </div>
+          ) : visibleProjects.length > 0 ? (
             <div className="grid grid-cols-1 gap-7 md:grid-cols-2 xl:grid-cols-3">
               {visibleProjects.map((project) => (
                 <article
@@ -202,18 +256,26 @@ export default function ProjectsList() {
                     <div
                       className={`relative aspect-[16/10] overflow-hidden bg-gradient-to-br ${project.accent}`}
                     >
-                      <Image
-                        src={project.images[0].src}
-                        alt={project.images[0].alt}
-                        fill
-                        sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
-                        className="object-cover transition-transform duration-700 group-hover:scale-105"
-                      />
+                      {project.images[0] ? (
+                        <Image
+                          src={project.images[0].src}
+                          alt={project.images[0].alt}
+                          fill
+                          sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                          className="object-cover transition-transform duration-700 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center">
+                          <span className="text-5xl font-bold text-white/20">
+                            {project.initials}
+                          </span>
+                        </div>
+                      )}
 
                       <div className="absolute inset-0 bg-gradient-to-t from-[#080b1c]/70 via-transparent to-transparent" />
 
                       <span className="absolute left-5 top-5 rounded-full border border-white/10 bg-black/40 px-3 py-1.5 text-xs font-medium text-gray-200 backdrop-blur-md">
-                        {project.status}
+                        {project.displayStatus}
                       </span>
 
                       <span className="absolute bottom-5 right-5 font-mono text-sm text-white/80">
@@ -285,7 +347,7 @@ export default function ProjectsList() {
             </div>
           )}
 
-          {totalPages > 1 && (
+          {!isLoading && !hasError && totalPages > 1 && (
             <nav
               aria-label="Project pagination"
               className="mt-12 flex flex-wrap items-center justify-center gap-2"

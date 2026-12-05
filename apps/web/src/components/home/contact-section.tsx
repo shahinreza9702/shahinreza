@@ -100,13 +100,13 @@ export default function ContactSection() {
           </span>
 
           <h2 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
-            Let&amos;s Work{" "}
+            Let&apos;s Work{" "}
             <span className="gradient-text">Together</span>
           </h2>
 
           <p className="mx-auto mt-5 max-w-xl text-sm leading-7 text-muted sm:text-base">
             Have a project idea or an opportunity in mind?
-            Let&amos;s connect and discuss how we can create something meaningful.
+            Let&apos;s connect and discuss how we can create something meaningful.
           </p>
         </div>
 
@@ -126,7 +126,7 @@ export default function ContactSection() {
                 </span>
 
                 <h3 className="mt-3 text-2xl font-bold sm:text-3xl">
-                  Let&amos;s connect
+                  Let&apos;s connect
                 </h3>
 
                 <p className="mt-4 text-sm leading-7 text-muted">
@@ -210,7 +210,7 @@ export default function ContactSection() {
                   </span>
 
                   <h3 className="mt-3 text-2xl font-bold sm:text-3xl">
-                    Let&amos;s talk about your idea
+                    Let&apos;s talk about your idea
                   </h3>
 
                   <p className="mt-3 text-sm leading-6 text-muted">

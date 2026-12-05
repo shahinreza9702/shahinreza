@@ -3,8 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { projects } from "@/data/projects";
+import { getProjectBySlug, getProjects, type Project } from "@/lib/projects";
 import ProjectGallery from "@/components/projects/project-gallery";
+
 
 const siteUrl = "https://shahinreza.vercel.app";
 
@@ -12,21 +13,11 @@ interface ProjectPageProps {
     params: Promise<{ slug: string }>;
 }
 
-function getProject(slug: string) {
-    return projects.find((project) => project.slug === slug);
-}
-
-export function generateStaticParams() {
-    return projects.map((project) => ({
-        slug: project.slug,
-    }));
-}
-
 export async function generateMetadata({
     params,
 }: ProjectPageProps): Promise<Metadata> {
     const { slug } = await params;
-    const project = getProject(slug);
+    const project = await getProjectBySlug(slug);
 
     if (!project) {
         return {
@@ -39,15 +30,20 @@ export async function generateMetadata({
         };
     }
 
-    const imageUrl = project.socialImage ?? project.images[0]?.src;
+    const seoTitle = project.seo?.title || project.name;
+    const seoDescription =
+        project.seo?.description || project.description;
 
-    const imageAlt = project.socialImage
-        ? `${project.name} - Shahin Reza`
-        : project.images[0]?.alt;
+    const imageUrl =
+        project.seo?.image ||
+        project.socialImage ||
+        project.images[0]?.src;
+
+    const imageAlt = project.images[0]?.alt;
 
     return {
-        title: project.name,
-        description: project.description,
+        title: seoTitle,
+        description: seoDescription,
 
         alternates: {
             canonical: `/projects/${project.slug}`,
@@ -55,8 +51,8 @@ export async function generateMetadata({
 
         openGraph: {
             type: "website",
-            title: `${project.name} | Shahin Reza`,
-            description: project.description,
+            title: `${seoTitle} | Shahin Reza`,
+            description: seoDescription,
             url: `/projects/${project.slug}`,
             images: imageUrl
                 ? [
@@ -70,8 +66,8 @@ export async function generateMetadata({
 
         twitter: {
             card: "summary_large_image",
-            title: `${project.name} | Shahin Reza`,
-            description: project.description,
+            title: `${seoTitle} | Shahin Reza`,
+            description: seoDescription,
             images: imageUrl ? [imageUrl] : undefined,
         },
     };
@@ -81,21 +77,43 @@ export default async function ProjectDetailsPage({
     params,
 }: ProjectPageProps) {
     const { slug } = await params;
-    const project = getProject(slug);
 
-    if (!project) notFound();
+    const project = await getProjectBySlug(slug);
 
-    const currentIndex = projects.findIndex(
+    if (!project) {
+        notFound();
+    }
+
+    // Fetch the published project list for Previous/Next navigation.
+    let allProjects: Project[] = [];
+
+    try {
+        allProjects = await getProjects();
+    } catch (error) {
+        console.error("Failed to load project navigation:", error);
+    }
+
+    const currentIndex = allProjects.findIndex(
         (item) => item.slug === project.slug,
     );
 
     const previousProject =
-        currentIndex > 0 ? projects[currentIndex - 1] : null;
+        currentIndex > 0
+            ? allProjects[currentIndex - 1]
+            : null;
 
     const nextProject =
-        currentIndex < projects.length - 1
-            ? projects[currentIndex + 1]
+        currentIndex >= 0 && currentIndex < allProjects.length - 1
+            ? allProjects[currentIndex + 1]
             : null;
+
+    const projectNumber =
+        currentIndex >= 0
+            ? String(currentIndex + 1).padStart(2, "0")
+            : project.number;
+
+    const projectStatus =
+        project.displayStatus || project.status;
 
     const jsonLd = {
         "@context": "https://schema.org",
@@ -154,7 +172,10 @@ export default async function ProjectDetailsPage({
 
                 <div className="container-custom relative z-10">
                     <div className="mb-10 flex flex-wrap items-center gap-2 text-sm text-muted">
-                        <Link href="/" className="transition-colors hover:text-primary">
+                        <Link
+                            href="/"
+                            className="transition-colors hover:text-primary"
+                        >
                             Home
                         </Link>
 
@@ -176,7 +197,7 @@ export default async function ProjectDetailsPage({
                         <div className="max-w-2xl">
                             <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-4 py-2 text-sm text-purple-300">
                                 <span className="h-2 w-2 rounded-full bg-primary" />
-                                {project.status}
+                                {projectStatus}
                             </span>
 
                             <p className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-primary">
@@ -227,22 +248,27 @@ export default async function ProjectDetailsPage({
                         <div
                             className={`group relative aspect-[16/11] overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br ${project.accent}`}
                         >
-                            {/* Project Screenshot */}
-                            <Image
-                                src={project.images[0].src}
-                                alt={`${project.name} project preview`}
-                                fill
-                                priority
-                                sizes="(max-width: 1024px) 100vw, 50vw"
-                                className="object-cover object-center transition-transform duration-700 group-hover:scale-105"
-                            />
+                            {project.images[0] ? (
+                                <Image
+                                    src={project.images[0].src}
+                                    alt={`${project.name} project preview`}
+                                    fill
+                                    priority
+                                    sizes="(max-width: 1024px) 100vw, 50vw"
+                                    className="object-cover object-center transition-transform duration-700 group-hover:scale-105"
+                                />
+                            ) : (
+                                <div className="flex h-full items-center justify-center">
+                                    <span className="text-7xl font-bold text-white/20">
+                                        {project.initials}
+                                    </span>
+                                </div>
+                            )}
 
-                            {/* Dark Gradient Overlay */}
                             <div className="absolute inset-0 bg-gradient-to-t from-[#080b1c]/80 via-transparent to-[#080b1c]/10" />
 
-                            {/* Project Number */}
                             <span className="absolute bottom-6 right-6 rounded-lg border border-white/10 bg-black/40 px-4 py-2 font-mono text-sm text-white/80 backdrop-blur-md">
-                                PROJECT / {project.number}
+                                PROJECT / {projectNumber}
                             </span>
                         </div>
                     </div>
@@ -312,7 +338,7 @@ export default async function ProjectDetailsPage({
                                         Status
                                     </p>
                                     <p className="mt-2 font-semibold text-white">
-                                        {project.status}
+                                        {projectStatus}
                                     </p>
                                 </div>
 
@@ -321,7 +347,7 @@ export default async function ProjectDetailsPage({
                                         Project Number
                                     </p>
                                     <p className="mt-2 font-semibold text-white">
-                                        {project.number}
+                                        {projectNumber}
                                     </p>
                                 </div>
                             </div>
