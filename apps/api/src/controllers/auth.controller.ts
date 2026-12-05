@@ -13,7 +13,7 @@ const COOKIE_NAME = "admin_session";
 
 const getCookieOptions = () => ({
   httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
+  secure: true,
   sameSite: "none" as const,
   path: "/",
   maxAge: SESSION_DURATION,
