@@ -2,6 +2,10 @@
 "use client";
 
 import { useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
+import { toast } from "sonner";
+
+import { apiRequest } from "@/lib/api";
 
 const contactDetails = [
   {
@@ -26,6 +30,14 @@ const contactDetails = [
 
 type FormStatus = "idle" | "error" | "success";
 
+interface ContactResponse {
+  success: boolean;
+  message: string;
+  data: {
+    id: string;
+  };
+}
+
 export default function ContactSection() {
   const [formData, setFormData] = useState({
     name: "",
@@ -35,9 +47,10 @@ export default function ContactSection() {
   });
 
   const [formStatus, setFormStatus] = useState<FormStatus>("idle");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   function handleChange(
-    event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+    event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) {
     const { name, value } = event.target;
 
@@ -49,31 +62,78 @@ export default function ContactSection() {
     setFormStatus("idle");
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const name = formData.name.trim();
-    const email = formData.email.trim();
-    const subject = formData.subject.trim();
-    const message = formData.message.trim();
+    if (isSubmitting) {
+      return;
+    }
 
-    if (!name || !email || !subject || !message) {
+    const payload = {
+      name: formData.name.trim(),
+      email: formData.email.trim(),
+      subject: formData.subject.trim(),
+      message: formData.message.trim(),
+    };
+
+    if (
+      payload.name.length < 2 ||
+      payload.name.length > 120 ||
+      payload.subject.length < 3 ||
+      payload.subject.length > 200 ||
+      payload.message.length < 10 ||
+      payload.message.length > 10000 ||
+      payload.email.length > 254
+    ) {
       setFormStatus("error");
+      toast.error("Please check your information and try again.");
       return;
     }
 
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-    if (!emailPattern.test(email)) {
+    if (!emailPattern.test(payload.email)) {
       setFormStatus("error");
+      toast.error("Please provide a valid email address.");
       return;
     }
 
-    setFormStatus("success");
+    setIsSubmitting(true);
+    setFormStatus("idle");
+
+    try {
+      const response = await apiRequest<ContactResponse>("/contact", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+
+      setFormData({
+        name: "",
+        email: "",
+        subject: "",
+        message: "",
+      });
+
+      setFormStatus("success");
+      toast.success(
+        response.message || "Your message has been submitted successfully.",
+      );
+    } catch (error) {
+      setFormStatus("error");
+
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Something went wrong. Please try again later.";
+
+      toast.error(message);
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   const inputClasses =
-    "w-full rounded-xl border border-border bg-[#080b1c]/70 px-4 py-3.5 text-sm text-white outline-none transition-all duration-300 placeholder:text-gray-500 hover:border-primary/30 focus:border-primary focus:ring-2 focus:ring-primary/20";
+    "w-full rounded-xl border border-border bg-[#080b1c]/70 px-4 py-3.5 text-sm text-white outline-none transition-all duration-300 placeholder:text-gray-500 hover:border-primary/30 focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60";
 
   const labelClasses =
     "mb-2.5 block text-sm font-medium text-gray-300";
@@ -114,7 +174,6 @@ export default function ContactSection() {
           {/* Contact Information */}
           <div className="lg:col-span-2">
             <div className="glass-panel relative h-full overflow-hidden rounded-2xl p-6 sm:p-8">
-              {/* Decorative Glow */}
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-primary/10 blur-3xl"
@@ -235,10 +294,13 @@ export default function ContactSection() {
                     name="name"
                     type="text"
                     required
+                    minLength={2}
+                    maxLength={120}
                     value={formData.name}
                     onChange={handleChange}
                     placeholder="Enter your name"
                     autoComplete="name"
+                    disabled={isSubmitting}
                     className={inputClasses}
                   />
                 </div>
@@ -254,10 +316,12 @@ export default function ContactSection() {
                     name="email"
                     type="email"
                     required
+                    maxLength={254}
                     value={formData.email}
                     onChange={handleChange}
                     placeholder="Enter your email"
                     autoComplete="email"
+                    disabled={isSubmitting}
                     className={inputClasses}
                   />
                 </div>
@@ -273,9 +337,12 @@ export default function ContactSection() {
                     name="subject"
                     type="text"
                     required
+                    minLength={3}
+                    maxLength={200}
                     value={formData.subject}
                     onChange={handleChange}
                     placeholder="What is this about?"
+                    disabled={isSubmitting}
                     className={inputClasses}
                   />
                 </div>
@@ -290,10 +357,13 @@ export default function ContactSection() {
                     id="contact-message"
                     name="message"
                     required
+                    minLength={10}
+                    maxLength={10000}
                     rows={6}
                     value={formData.message}
                     onChange={handleChange}
                     placeholder="Write your message..."
+                    disabled={isSubmitting}
                     className={`${inputClasses} min-h-40 resize-y`}
                   />
                 </div>
@@ -302,15 +372,16 @@ export default function ContactSection() {
               {/* Submit Button */}
               <button
                 type="submit"
-                className="group mt-7 inline-flex w-full items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-purple-600 to-violet-600 px-7 py-4 text-sm font-semibold text-white shadow-lg shadow-purple-500/10 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-purple-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#080b1c] sm:w-auto"
+                disabled={isSubmitting}
+                className="group mt-7 inline-flex w-full items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-purple-600 to-violet-600 px-7 py-4 text-sm font-semibold text-white shadow-lg shadow-purple-500/10 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-purple-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#080b1c] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 sm:w-auto"
               >
-                Validate Message
+                {isSubmitting ? "Sending Message..." : "Send Message"}
 
                 <span
                   aria-hidden="true"
                   className="transition-transform duration-300 group-hover:translate-x-1"
                 >
-                  →
+                  {isSubmitting ? "..." : "→"}
                 </span>
               </button>
 
@@ -321,7 +392,8 @@ export default function ContactSection() {
                     role="alert"
                     className="mt-5 rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm leading-6 text-red-400"
                   >
-                    Please fill in all fields with valid information.
+                    Your message could not be submitted. Please check your
+                    information and try again.
                   </p>
                 )}
 
@@ -330,15 +402,14 @@ export default function ContactSection() {
                     role="status"
                     className="mt-5 rounded-xl border border-green-500/20 bg-green-500/10 p-4 text-sm leading-6 text-green-400"
                   >
-                    Your information looks valid! Message delivery will be
-                    available after backend integration.
+                    Thank you! Your message has been submitted successfully.
+                    I&apos;ll get back to you as soon as possible.
                   </p>
                 )}
               </div>
 
               <p className="mt-5 border-t border-border pt-4 text-xs leading-6 text-muted">
-                This form currently validates your information only.
-                Message delivery is not available yet.
+                Your message will be securely submitted through this website.
               </p>
             </form>
           </div>

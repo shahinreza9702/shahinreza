@@ -8,12 +8,17 @@ import morgan from "morgan";
 import connectDB from "./config/db.js";
 import errorHandler from "./middlewares/errorHandler.js";
 import notFound from "./middlewares/notFound.js";
+
 import blogRoutes from "./routes/blog.routes.js";
 import projectRoutes from "./routes/project.routes.js";
 import authRoutes from "./routes/auth.routes.js";
+
 import adminBlogRoutes from "./routes/adminBlog.routes.js";
 import adminProjectRoutes from "./routes/adminProject.routes.js";
+import adminContactRoutes from "./routes/adminContact.routes.js";
+
 import imageUploadRoutes from "./routes/imageUpload.routes.js";
+import contactRoutes from "./routes/contact.routes.js";
 
 const app = express();
 
@@ -49,11 +54,15 @@ app.use(async (_req, _res, next) => {
 });
 
 app.use("/api/auth", authRoutes);
+
 app.use("/api/admin/blogs", adminBlogRoutes);
 app.use("/api/admin/projects", adminProjectRoutes);
+app.use("/api/admin/contacts", adminContactRoutes);
 app.use("/api/admin/uploads", imageUploadRoutes);
+
 app.use("/api/blogs", blogRoutes);
 app.use("/api/projects", projectRoutes);
+app.use("/api/contact", contactRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
