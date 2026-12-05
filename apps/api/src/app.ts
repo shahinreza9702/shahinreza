@@ -12,6 +12,7 @@ import notFound from "./middlewares/notFound.js";
 import blogRoutes from "./routes/blog.routes.js";
 import projectRoutes from "./routes/project.routes.js";
 import authRoutes from "./routes/auth.routes.js";
+import homepageRoutes from "./routes/homepage.routes.js";
 
 import adminBlogRoutes from "./routes/adminBlog.routes.js";
 import adminProjectRoutes from "./routes/adminProject.routes.js";
@@ -59,6 +60,8 @@ app.use("/api/admin/blogs", adminBlogRoutes);
 app.use("/api/admin/projects", adminProjectRoutes);
 app.use("/api/admin/contacts", adminContactRoutes);
 app.use("/api/admin/uploads", imageUploadRoutes);
+
+app.use("/api/homepage", homepageRoutes);
 
 app.use("/api/blogs", blogRoutes);
 app.use("/api/projects", projectRoutes);
