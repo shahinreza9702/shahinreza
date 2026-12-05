@@ -5,6 +5,7 @@ import express from "express";
 import helmet from "helmet";
 import morgan from "morgan";
 
+import connectDB from "./config/db.js";
 import errorHandler from "./middlewares/errorHandler.js";
 import notFound from "./middlewares/notFound.js";
 import blogRoutes from "./routes/blog.routes.js";
@@ -36,18 +37,23 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
-app.use("/api/auth", authRoutes);
+// Ensure MongoDB is connected before database-dependent routes.
+app.use(async (_req, _res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 
+app.use("/api/auth", authRoutes);
 app.use("/api/admin/blogs", adminBlogRoutes);
 app.use("/api/admin/projects", adminProjectRoutes);
-
 app.use("/api/blogs", blogRoutes);
 app.use("/api/projects", projectRoutes);
 
-// Handle unknown routes
 app.use(notFound);
-
-// Centralized error handler (must be registered last)
 app.use(errorHandler);
 
 export default app;
