@@ -1,3 +1,4 @@
+
 import HeroSection from "@/components/home/hero-section";
 import AboutSection from "@/components/home/about-section";
 import SkillsSection from "@/components/home/skills-section";
@@ -8,11 +9,13 @@ import ContactSection from "@/components/home/contact-section";
 
 import { getHomepage } from "@/lib/homepage";
 import { getSkills } from "@/lib/skills";
+import { getExperiences } from "@/lib/experiences";
 
 export default async function Home() {
-  const [homepage, skills] = await Promise.all([
+  const [homepage, skills, experiences] = await Promise.all([
     getHomepage(),
     getSkills(),
+    getExperiences(),
   ]);
 
   const sections = [
@@ -34,7 +37,7 @@ export default async function Home() {
     },
     {
       key: "experience" as const,
-      component: <ExperienceSection />,
+      component: <ExperienceSection experiences={experiences} />,
     },
     {
       key: "blog" as const,

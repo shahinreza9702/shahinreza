@@ -1,5 +1,19 @@
 
-export default function ExperienceSection() {
+import type { Experience } from "@/lib/experiences";
+
+interface ExperienceSectionProps {
+  experiences: Experience[];
+}
+
+const formatDate = (date: string) =>
+  new Date(date).toLocaleDateString("en-US", {
+    month: "short",
+    year: "numeric",
+  });
+
+export default function ExperienceSection({
+  experiences,
+}: ExperienceSectionProps) {
   return (
     <section id="experience" className="section-padding">
       <div className="container-custom">
@@ -18,35 +32,64 @@ export default function ExperienceSection() {
           </p>
         </div>
 
-        <div className="mx-auto max-w-2xl border-l border-primary/30 pl-7">
-          <article className="glass-panel relative rounded-2xl p-6 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 sm:p-8">
-            <span className="absolute -left-[34px] top-9 h-3 w-3 rounded-full border-2 border-primary bg-background" />
+        {experiences.length > 0 ? (
+          <div className="mx-auto max-w-2xl space-y-6 border-l border-primary/30 pl-7">
+            {experiences.map((experience) => (
+              <article
+                key={experience._id}
+                className="glass-panel relative rounded-2xl p-6 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 sm:p-8"
+              >
+                <span className="absolute -left-[34px] top-9 h-3 w-3 rounded-full border-2 border-primary bg-background" />
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                Present
-              </span>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-primary">
+                    {formatDate(experience.startDate)} —{" "}
+                    {experience.isCurrent
+                      ? "Present"
+                      : experience.endDate
+                        ? formatDate(experience.endDate)
+                        : "Not specified"}
+                  </span>
 
-              <span className="rounded-full border border-green-500/20 bg-green-500/10 px-3 py-1 text-xs font-medium text-green-400">
-                Current Position
-              </span>
-            </div>
+                  {experience.isCurrent && (
+                    <span className="rounded-full border border-green-500/20 bg-green-500/10 px-3 py-1 text-xs font-medium text-green-400">
+                      Current Position
+                    </span>
+                  )}
+                </div>
 
-            <h3 className="mt-5 text-xl font-bold sm:text-2xl">
-              Manager
-            </h3>
+                <h3 className="mt-5 text-xl font-bold sm:text-2xl">
+                  {experience.jobTitle}
+                </h3>
 
-            <p className="mt-2 text-sm font-medium text-gray-300">
-              Adi Mohini Mohan Kanjilal BD
-            </p>
+                <p className="mt-2 text-sm font-medium text-gray-300">
+                  {experience.company}
+                </p>
 
-            <p className="mt-4 text-sm leading-7 text-muted">
-              Currently working as a Manager, gaining professional experience
-              in a business environment while developing organizational and
-              communication skills.
-            </p>
-          </article>
-        </div>
+                <div className="mt-3 flex flex-wrap gap-2 text-xs text-muted">
+                  <span>{experience.employmentType}</span>
+
+                  {experience.location && (
+                    <>
+                      <span>·</span>
+                      <span>{experience.location}</span>
+                    </>
+                  )}
+                </div>
+
+                {experience.description && (
+                  <p className="mt-4 whitespace-pre-line text-sm leading-7 text-muted">
+                    {experience.description}
+                  </p>
+                )}
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p className="text-center text-sm text-muted">
+            Experience details will be available soon.
+          </p>
+        )}
       </div>
     </section>
   );
