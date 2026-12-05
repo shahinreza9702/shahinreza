@@ -1,9 +1,9 @@
 
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 import AdminAuthGuard from "@/components/admin/admin-auth-guard";
 import { apiRequest } from "@/lib/api";
@@ -11,6 +11,12 @@ import { apiRequest } from "@/lib/api";
 interface LogoutResponse {
   success: boolean;
   message: string;
+}
+
+interface AdminContactsResponse {
+  success: boolean;
+  data: unknown[];
+  unreadCount: number;
 }
 
 interface DashboardLayoutProps {
@@ -21,6 +27,10 @@ const navigation = [
   {
     label: "Overview",
     href: "/admin",
+  },
+  {
+    label: "Inbox",
+    href: "/admin/contacts",
   },
   {
     label: "Blogs",
@@ -36,9 +46,31 @@ export default function DashboardLayout({
   children,
 }: DashboardLayoutProps) {
   const router = useRouter();
+  const pathname = usePathname();
 
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const fetchUnreadCount = useCallback(async () => {
+    try {
+      const response = await apiRequest<AdminContactsResponse>(
+        "/admin/contacts?view=inbox&limit=1",
+      );
+
+      setUnreadCount(response.unreadCount);
+    } catch {
+      // Keep the dashboard usable if unread count cannot be loaded.
+    }
+  }, []);
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      void fetchUnreadCount();
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [fetchUnreadCount, pathname]);
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -62,10 +94,44 @@ export default function DashboardLayout({
     }
   };
 
+  const isActive = (href: string) => {
+    if (href === "/admin") {
+      return pathname === href;
+    }
+
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
+
+  const navigationLinks = (mobile = false) =>
+    navigation.map((item) => {
+      const active = isActive(item.href);
+
+      return (
+        <Link
+          key={item.href}
+          href={item.href}
+          aria-current={active ? "page" : undefined}
+          className={`flex items-center justify-between rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
+            active
+              ? "border border-primary/20 bg-primary/10 text-primary"
+              : "text-muted hover:bg-surface-elevated hover:text-white"
+          } ${mobile ? "shrink-0 whitespace-nowrap" : "w-full"}`}
+        >
+          <span>{item.label}</span>
+
+          {item.href === "/admin/contacts" && unreadCount > 0 && (
+            <span className="ml-3 inline-flex min-w-6 items-center justify-center rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-white">
+              {unreadCount > 99 ? "99+" : unreadCount}
+            </span>
+          )}
+        </Link>
+      );
+    });
+
   return (
     <AdminAuthGuard>
       <div className="flex min-h-screen bg-background">
-        {/* Sidebar */}
+        {/* Desktop Sidebar */}
         <aside className="hidden w-64 shrink-0 border-r border-border bg-surface md:flex md:flex-col">
           <div className="border-b border-border px-6 py-6">
             <Link href="/admin" className="text-xl font-bold">
@@ -82,15 +148,7 @@ export default function DashboardLayout({
               Workspace
             </p>
 
-            {navigation.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="block rounded-lg px-4 py-3 text-sm text-muted transition-colors hover:bg-surface-elevated hover:text-white"
-              >
-                {item.label}
-              </Link>
-            ))}
+            {navigationLinks()}
           </nav>
 
           <div className="space-y-2 border-t border-border p-4">
@@ -141,6 +199,14 @@ export default function DashboardLayout({
               View Website
             </Link>
           </header>
+
+          {/* Mobile Navigation */}
+          <nav
+            aria-label="Admin navigation"
+            className="flex gap-2 overflow-x-auto border-b border-border bg-surface px-4 py-3 md:hidden"
+          >
+            {navigationLinks(true)}
+          </nav>
 
           {logoutError && (
             <div
