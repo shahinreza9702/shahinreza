@@ -40,7 +40,7 @@ export default function AdminAuthGuard({
       setError("");
 
       try {
-        await apiRequest<MeResponse>("/api/auth/me", {
+        await apiRequest<MeResponse>("/auth/me", {
           method: "GET",
         });
 
