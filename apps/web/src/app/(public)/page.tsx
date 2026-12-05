@@ -1,3 +1,4 @@
+
 import HeroSection from "@/components/home/hero-section";
 import AboutSection from "@/components/home/about-section";
 import SkillsSection from "@/components/home/skills-section";
@@ -5,17 +6,55 @@ import ProjectsSection from "@/components/home/projects-section";
 import ExperienceSection from "@/components/home/experience-section";
 import BlogSection from "@/components/home/blog-section";
 import ContactSection from "@/components/home/contact-section";
+import { getHomepage } from "@/lib/homepage";
 
-export default function Home() {
+export default async function Home() {
+  const homepage = await getHomepage();
+
+  const sections = [
+    {
+      key: "hero" as const,
+      component: <HeroSection hero={homepage.hero} />,
+    },
+    {
+      key: "about" as const,
+      component: <AboutSection about={homepage.about} />,
+    },
+    {
+      key: "skills" as const,
+      component: <SkillsSection />,
+    },
+    {
+      key: "projects" as const,
+      component: <ProjectsSection />,
+    },
+    {
+      key: "experience" as const,
+      component: <ExperienceSection />,
+    },
+    {
+      key: "blog" as const,
+      component: <BlogSection />,
+    },
+    {
+      key: "contact" as const,
+      component: <ContactSection />,
+    },
+  ];
+
+  const visibleSections = sections
+    .filter(({ key }) => homepage.sections[key]?.isVisible !== false)
+    .sort(
+      (a, b) =>
+        homepage.sections[a.key].sortOrder -
+        homepage.sections[b.key].sortOrder,
+    );
+
   return (
     <main>
-      <HeroSection />
-      <AboutSection />
-      <SkillsSection />
-      <ProjectsSection />
-      <ExperienceSection />
-      <BlogSection />
-      <ContactSection />
+      {visibleSections.map(({ key, component }) => (
+        <div key={key}>{component}</div>
+      ))}
     </main>
   );
 }
