@@ -3,7 +3,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+import { apiRequest } from "@/lib/api";
+
+interface MeResponse {
+  success: boolean;
+  data: {
+    admin: {
+      id: string;
+      email: string;
+    };
+  };
+}
 
 const navLinks = [
   { label: "Home", href: "/", section: false },
@@ -15,7 +27,39 @@ const navLinks = [
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+
   const pathname = usePathname();
+
+  useEffect(() => {
+    let active = true;
+
+    const checkAdminSession = async () => {
+      try {
+        await apiRequest<MeResponse>("/auth/me", {
+          method: "GET",
+        });
+
+        if (active) {
+          setIsAdmin(true);
+        }
+      } catch {
+        if (active) {
+          setIsAdmin(false);
+        }
+      }
+    };
+
+    void checkAdminSession();
+
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
+
+  const visibleNavLinks = isAdmin
+    ? [...navLinks, { label: "Admin Panel", href: "/admin", section: false }]
+    : navLinks;
 
   const isActive = (href: string, section: boolean) => {
     if (section) return false;
@@ -47,7 +91,7 @@ export default function Navbar() {
 
         {/* Desktop Navigation */}
         <div className="hidden items-center gap-8 md:flex">
-          {navLinks.map((link) => (
+          {visibleNavLinks.map((link) => (
             <Link
               key={link.label}
               href={link.href}
@@ -119,7 +163,7 @@ export default function Navbar() {
           className="border-t border-border bg-surface px-5 py-5 md:hidden"
         >
           <div className="container-custom flex flex-col gap-5">
-            {navLinks.map((link) => (
+            {visibleNavLinks.map((link) => (
               <Link
                 key={link.label}
                 href={link.href}

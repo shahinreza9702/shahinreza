@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -18,6 +18,16 @@ interface LoginResponse {
   };
 }
 
+interface MeResponse {
+  success: boolean;
+  data: {
+    admin: {
+      id: string;
+      email: string;
+    };
+  };
+}
+
 export default function AdminLoginPage() {
   const router = useRouter();
 
@@ -25,7 +35,35 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    const checkSession = async () => {
+      try {
+        await apiRequest<MeResponse>("/auth/me", {
+          method: "GET",
+        });
+
+        if (active) {
+          router.replace("/admin");
+          router.refresh();
+        }
+      } catch {
+        if (active) {
+          setCheckingSession(false);
+        }
+      }
+    };
+
+    void checkSession();
+
+    return () => {
+      active = false;
+    };
+  }, [router]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -55,11 +93,22 @@ export default function AdminLoginPage() {
     }
   };
 
+  if (checkingSession) {
+    return (
+      <main className="grid min-h-screen place-items-center bg-background px-5">
+        <div className="text-center">
+          <div className="mx-auto h-9 w-9 animate-spin rounded-full border-2 border-border border-t-primary" />
+          <p className="mt-4 text-sm text-muted">
+            Checking admin session...
+          </p>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="grid min-h-screen place-items-center bg-background px-5 py-12">
       <div className="w-full max-w-md">
-
-        {/* Brand */}
         <div className="mb-8 text-center">
           <Link href="/" className="text-3xl font-bold">
             <span className="gradient-text">SR.</span>
@@ -74,9 +123,7 @@ export default function AdminLoginPage() {
           </p>
         </div>
 
-        {/* Login Card */}
         <div className="rounded-2xl border border-border bg-surface p-6 shadow-xl sm:p-8">
-
           <div className="mb-7">
             <h2 className="text-lg font-semibold">
               Admin Login
@@ -88,8 +135,6 @@ export default function AdminLoginPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
-
-            {/* Email */}
             <div>
               <label
                 htmlFor="email"
@@ -110,7 +155,6 @@ export default function AdminLoginPage() {
               />
             </div>
 
-            {/* Password */}
             <div>
               <label
                 htmlFor="password"
@@ -142,7 +186,6 @@ export default function AdminLoginPage() {
               </div>
             </div>
 
-            {/* Error */}
             {error && (
               <div
                 role="alert"
@@ -152,7 +195,6 @@ export default function AdminLoginPage() {
               </div>
             )}
 
-            {/* Submit */}
             <button
               type="submit"
               disabled={loading}
@@ -160,11 +202,9 @@ export default function AdminLoginPage() {
             >
               {loading ? "Signing in..." : "Sign In"}
             </button>
-
           </form>
         </div>
 
-        {/* Footer */}
         <div className="mt-6 text-center">
           <Link
             href="/"
@@ -173,7 +213,6 @@ export default function AdminLoginPage() {
             ← Back to Portfolio
           </Link>
         </div>
-
       </div>
     </main>
   );
