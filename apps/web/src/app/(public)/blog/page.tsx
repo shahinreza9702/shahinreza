@@ -1,5 +1,6 @@
 
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import {
   getBlogs,
@@ -27,7 +28,6 @@ export default async function BlogPage() {
 
   return (
     <main className="min-h-screen">
-      {/* Blog Hero */}
       <section className="relative overflow-hidden border-b border-border">
         <div
           aria-hidden="true"
@@ -66,7 +66,6 @@ export default async function BlogPage() {
         </div>
       </section>
 
-      {/* Blog Listing */}
       <section className="section-padding">
         <div className="container-custom">
           <div className="mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -120,28 +119,40 @@ export default async function BlogPage() {
                     key={article._id}
                     className="glass-panel group overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-2 hover:border-primary/40 hover:shadow-xl hover:shadow-purple-500/10"
                   >
-                    {/* Article Visual */}
                     <div
-                      className={`relative flex aspect-16/10 items-center justify-center overflow-hidden bg-linear-to-br ${presentation.gradient}`}
+                      className={`relative aspect-[16/10] overflow-hidden bg-gradient-to-br ${presentation.gradient}`}
                     >
-                      <div className="absolute inset-0 grid-pattern opacity-40" />
+                      {article.coverImage ? (
+                        <Image
+                          src={article.coverImage}
+                          alt={article.title}
+                          fill
+                          sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                          className="object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <div className="grid-pattern absolute inset-0 opacity-40" />
 
-                      <div className="relative flex h-28 w-28 items-center justify-center rounded-3xl border border-white/15 bg-white/5 shadow-2xl backdrop-blur-xl transition-transform duration-500 group-hover:scale-110">
-                        <span className="gradient-text text-5xl font-bold">
-                          {presentation.initials}
-                        </span>
-                      </div>
+                          <div className="relative flex h-28 w-28 items-center justify-center rounded-3xl border border-white/15 bg-white/5 shadow-2xl backdrop-blur-xl">
+                            <span className="gradient-text text-5xl font-bold">
+                              {presentation.initials}
+                            </span>
+                          </div>
+                        </div>
+                      )}
 
-                      <span className="absolute left-5 top-5 rounded-full border border-white/10 bg-black/20 px-3 py-1.5 text-xs font-medium text-gray-300 backdrop-blur-md">
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+
+                      <span className="absolute left-5 top-5 rounded-full border border-white/10 bg-black/40 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md">
                         {article.category}
                       </span>
 
-                      <span className="absolute bottom-5 right-5 font-mono text-sm text-white/40">
+                      <span className="absolute bottom-5 right-5 font-mono text-sm text-white/80">
                         / {presentation.number}
                       </span>
                     </div>
 
-                    {/* Article Content */}
                     <div className="p-5 sm:p-6">
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-xs font-semibold text-primary">

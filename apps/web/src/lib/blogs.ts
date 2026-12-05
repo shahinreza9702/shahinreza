@@ -77,7 +77,12 @@ const defaultGradient =
 
 export async function getBlogs(): Promise<Blog[]> {
   try {
-    const response = await apiRequest<BlogListResponse>("/blogs");
+    const response = await apiRequest<BlogListResponse>(
+      "/blogs",
+      {
+        cache: "no-store",
+      },
+    );
 
     if (!response.success || !Array.isArray(response.data)) {
       throw new Error(API_UNAVAILABLE_MESSAGE);

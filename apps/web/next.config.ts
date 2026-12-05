@@ -8,6 +8,15 @@ if (!API_URL) {
 }
 
 const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "i.ibb.co",
+      },
+    ],
+  },
+
   async rewrites() {
     return [
       {
