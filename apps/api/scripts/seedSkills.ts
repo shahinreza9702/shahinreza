@@ -117,7 +117,6 @@ const seedSkills = async () => {
     );
   } catch (error) {
     console.error("Skill seeding failed:", error);
-    process.exitCode = 1;
   } finally {
     await mongoose.disconnect();
   }

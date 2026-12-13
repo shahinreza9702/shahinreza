@@ -2,6 +2,7 @@
 import HeroSection from "@/components/home/hero-section";
 import AboutSection from "@/components/home/about-section";
 import SkillsSection from "@/components/home/skills-section";
+import EducationSection from "@/components/home/education-section";
 import ProjectsSection from "@/components/home/projects-section";
 import ExperienceSection from "@/components/home/experience-section";
 import BlogSection from "@/components/home/blog-section";
@@ -9,12 +10,14 @@ import ContactSection from "@/components/home/contact-section";
 
 import { getHomepage } from "@/lib/homepage";
 import { getSkills } from "@/lib/skills";
+import { getEducation } from "@/lib/education";
 import { getExperiences } from "@/lib/experiences";
 
 export default async function Home() {
-  const [homepage, skills, experiences] = await Promise.all([
+  const [homepage, skills, education, experiences] = await Promise.all([
     getHomepage(),
     getSkills(),
+    getEducation(),
     getExperiences(),
   ]);
 
@@ -30,6 +33,10 @@ export default async function Home() {
     {
       key: "skills" as const,
       component: <SkillsSection skills={skills} />,
+    },
+    {
+      key: "education" as const,
+      component: <EducationSection education={education} />,
     },
     {
       key: "projects" as const,
@@ -53,8 +60,8 @@ export default async function Home() {
     .filter(({ key }) => homepage.sections[key]?.isVisible !== false)
     .sort(
       (a, b) =>
-        homepage.sections[a.key].sortOrder -
-        homepage.sections[b.key].sortOrder,
+        (homepage.sections[a.key]?.sortOrder ?? 0) -
+        (homepage.sections[b.key]?.sortOrder ?? 0),
     );
 
   return (

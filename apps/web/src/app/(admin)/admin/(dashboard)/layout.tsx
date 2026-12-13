@@ -52,6 +52,10 @@ const navigation = [
         label: "Experience",
         href: "/admin/experiences",
     },
+    {
+        label: "Education",
+        href: "/admin/education",
+    },
 ];
 
 export default function DashboardLayout({

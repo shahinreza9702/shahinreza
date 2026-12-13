@@ -74,6 +74,7 @@ const sectionsUpdateSchema = z
     skills: sectionSettingSchema.optional(),
     projects: sectionSettingSchema.optional(),
     experience: sectionSettingSchema.optional(),
+    education: sectionSettingSchema.optional(),
     blog: sectionSettingSchema.optional(),
     contact: sectionSettingSchema.optional(),
   })

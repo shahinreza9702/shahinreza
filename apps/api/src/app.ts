@@ -22,6 +22,9 @@ import adminContactRoutes from "./routes/adminContact.routes.js";
 import adminSkillRoutes from "./routes/adminSkill.routes.js";
 import adminExperienceRoutes from "./routes/adminExperience.routes.js";
 
+import educationRoutes from "./routes/education.routes.js";
+import adminEducationRoutes from "./routes/adminEducation.routes.js";
+
 import imageUploadRoutes from "./routes/imageUpload.routes.js";
 import contactRoutes from "./routes/contact.routes.js";
 
@@ -73,6 +76,8 @@ app.use("/api/blogs", blogRoutes);
 app.use("/api/projects", projectRoutes);
 app.use("/api/skills", skillRoutes);
 app.use("/api/experiences", experienceRoutes);
+app.use("/api/admin/education", adminEducationRoutes);
+app.use("/api/education", educationRoutes);
 app.use("/api/contact", contactRoutes);
 
 app.use(notFound);

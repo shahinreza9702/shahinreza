@@ -35,3 +35,4 @@ export const getSkills = async (): Promise<Skill[]> => {
     return [];
   }
 };
+

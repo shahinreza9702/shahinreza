@@ -56,6 +56,7 @@ type SectionName =
     | "about"
     | "skills"
     | "projects"
+    | "education"
     | "experience"
     | "blog"
     | "contact";
@@ -82,6 +83,7 @@ const sectionLabels: Record<SectionName, string> = {
     about: "About",
     skills: "Skills",
     projects: "Projects",
+    education: "Education",
     experience: "Experience",
     blog: "Blog",
     contact: "Contact",
@@ -143,14 +145,42 @@ export default function HomepageAdminPage() {
         try {
             const response = await apiRequest<HomepageResponse>("/homepage");
 
-            setHomepage(response.data);
+            const data = response.data;
+
+            const sectionDefaults: Record<SectionName, SectionSetting> = {
+                hero: { isVisible: true, sortOrder: 1 },
+                about: { isVisible: true, sortOrder: 2 },
+                skills: { isVisible: true, sortOrder: 3 },
+                projects: { isVisible: true, sortOrder: 4 },
+                experience: { isVisible: true, sortOrder: 5 },
+                education: { isVisible: true, sortOrder: 6 },
+                blog: { isVisible: true, sortOrder: 7 },
+                contact: { isVisible: true, sortOrder: 8 },
+            };
+
+            const sections = { ...sectionDefaults };
+
+            for (const section of Object.keys(sectionDefaults) as SectionName[]) {
+                if (data.sections?.[section]) {
+                    sections[section] = {
+                        ...sectionDefaults[section],
+                        ...data.sections[section],
+                    };
+                }
+            }
+
+            setHomepage({
+                ...data,
+                sections,
+            });
+
             setSocialLinksJson(
-                JSON.stringify(response.data.hero.socialLinks, null, 2),
+                JSON.stringify(data.hero.socialLinks, null, 2),
             );
             setHighlightsJson(
-                JSON.stringify(response.data.about.highlights, null, 2),
+                JSON.stringify(data.about.highlights, null, 2),
             );
-            setParagraphsText(response.data.about.paragraphs.join("\n\n"));
+            setParagraphsText(data.about.paragraphs.join("\n\n"));
         } catch (err) {
             setError(
                 err instanceof Error
@@ -426,7 +456,7 @@ export default function HomepageAdminPage() {
                     <div className="space-y-4 rounded-xl border border-border p-4">
                         <h3 className="font-semibold">Secondary Button</h3>
                         <Field label="Label" value={homepage.hero.secondaryButton.label} onChange={(v) => updateHeroButton("secondaryButton", "label", v)} />
-                        <Field label="Link" value={homepage.hero.secondaryButton.href} onChange={(v) => updateHeroButton("secondaryButton", "href", v)} />
+                        <Field label="Link" value={homepage.hero.secondaryButton.href} onChange={(v) => updateHeroButton("secondaryButton", "label", v)} />
                     </div>
                 </div>
 
